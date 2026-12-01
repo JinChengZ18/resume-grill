@@ -496,6 +496,7 @@ const KIT_CARD = {
   flags:{type:'array', items:{type:'string'}}, fallback:{type:'string'},
   transfer:{type:'string', enum:['ask','L1','L2','none']},
   ask_when:{type:'string'}, probe_when:{type:'string'}, ask_listen:LISTEN, probe_listen:LISTEN,
+  ask_cite:{type:'string'}, probe_cite:{type:'string'},
 }
 function withKit(card){
   Object.assign(card.properties, KIT_CARD)
@@ -503,7 +504,8 @@ function withKit(card){
   for (const k of ['ladder','followups']) {
     const it = card.properties[k].items
     it.properties.listen = LISTEN
-    if (!it.required.includes('listen')) it.required.push('listen')
+    it.properties.cite = {type:'string'}
+    for (const f of ['listen','cite']) if (!it.required.includes(f)) it.required.push(f)
   }
   return card
 }
@@ -532,6 +534,8 @@ const KIT = {type:'object', additionalProperties:false,
 AUTHOR.properties.kit = KIT
 if (!AUTHOR.required.includes('kit')) AUTHOR.required.push('kit')
 { const it = AUTHOR.properties.probes.items
+  it.properties.cite = {type:'string'}
+  if (!it.required.includes('cite')) it.required.push('cite')
   it.properties.listen = {type:'string'}
   if (!it.required.includes('listen')) it.required.push('listen') }
 
@@ -583,8 +587,8 @@ const VERIFY = {
 }
 
 const AUTHOR_RULES = "各题围绕一个具体项目背景和重要判断组织，避免只是把通用问题换上项目名。研究及高级岗位由意义与问题进入路线取舍，再用ask讨论开放推演、竞争解释、证据或边界；其他岗位匹配其实际设计职责，不能一律降为底层操作核对。每问只推进一个主要判断，不堆砌多个考试点。ladder每项给answer，ask给ask_answer，probe给probe_answer；这些都是直接回答对应问题的可口述示范，说明观点、理由和边界；good/pass另写判分维度，不能用评分要点冒充逐问回答。允许不同研究路线，不把一种示范设成唯一答案。不虚构候选人事实；需要例子则明确标为假设，且完成推理。probe是主题主线的顺势追问（可空）；followups只放根据回答选用的额外技术分支，不重复ladder、ask或probe，每项含q、answer、when。when说明何时值得选问，followups可为空，不凑数；没有必要的probe时probe与probe_answer都为空串。probes仅收录独立合作安排或材料确认，每项tag、q、answer；技术问题不得散落在文末。HR转述不能变成事实或人格结论；把相关内容改成中性、可澄清的合作预期问题。"
-const KIT_RULES = "【面试官手册】问题要有水平有深度：从候选人本人的设计出发，问原则与取舍、失败归因、可证伪的评估、方法的适用边界；不问命令、参数、指标复述和实现细节，除非它决定一个判断。有招聘方背景（meta.context）时，ask写成迁移情境题：把候选人的做法放到招聘方的真实难题中推演，题目先交代必要背景，考迁移推理，不考对方领域知识。每道题里对方可能不懂的术语（AI术语对领域工程师、领域术语对AI候选人）第一次出现时用全角括号简短解释，含义模糊的说法（如“这条线”“上限”）也加括号说明。ladder每项、ask、probe、followups各给listen（2到3条要听的点，pass=true为及格线，与示范回答一致但更短），ask_when/probe_when写选问条件；flags写本主题的危险信号；prio为must/opt/role，minutes合计等于计划时长减去开场和收尾；dims引用kit.dims的id；transfer指出哪一问是迁移情境题。kit给出：role（岗位）、summary（一句话画像）、decide（这场面试要回答的2到3个问题）、verify（先核实的事项及在哪一问核实）、notes、time_note、dims（3到5个能力维度，core/ref/gate，各写4/3/2/1分锚点，gate为表达与可信度）、rule（通过/不通过/待定的建议规则）、role_toggle（无则dim与label为空串）、next_round、opener_minutes、wrap_minutes、opener_listen、opener_flags；probes每项写listen。"
-const VERIFY_RULES = "独立审核完整面试内容与参考回答。检查问题层次是否匹配岗位，是否有研究意义、机制、替代路线、取舍与论据；检查人为二分、暗含结论、设套、不礼貌、空泛套话，以及用操作盘问取代主要判断。逐问检查ladder.answer、ask_answer、probe_answer、followups[].answer、probes[].answer是否直接回答对应问题，是否技术正确、逻辑成立、边界准确，是否编造候选人经历、数字、贡献或承诺。假设示例应明确标注。检查good/pass是否与口述示范分离，是否允许合理替代答案；HR仅作转述。检查技术追问是否归属原主题、文末probes是否仅独立合作安排/材料确认。只报实质问题；n填题号或字段路径。缺少外部来源时标明待核实，不能声称已完成外部事实确认。另查面试官手册字段：是否有琐碎的细节题（命令、参数、指标复述）可以换成原则、取舍或归因问题；对方可能不懂的术语是否加了括号解释；listen是否与示范回答一致且至少有一条及格线；各主题minutes之和是否与计划一致；dims引用是否存在；迁移情境题是否交代了必要背景。"
+const KIT_RULES = "【面试官手册】问题要有水平有深度：从候选人本人的设计出发，问原则与取舍、失败归因、可证伪的评估、方法的适用边界；不问命令、参数、指标复述和实现细节，除非它决定一个判断。有招聘方背景（meta.context）时，ask写成迁移情境题：把候选人的做法放到招聘方的真实难题中推演，题目先交代必要背景，考迁移推理，不考对方领域知识。每道题里对方可能不懂的术语（AI术语对领域工程师、领域术语对AI候选人）第一次出现时用全角括号简短解释，含义模糊的说法（如“这条线”“上限”）也加括号说明。ladder每项、ask、probe、followups各给listen（2到3条要听的点，pass=true为及格线，与示范回答一致但更短），ask_when/probe_when写选问条件；ladder每项、followups每项和probes每项写cite，ask写ask_cite，probe写probe_cite：从简历原文逐字摘出这一问所依据的那句话或短语（不改写、不拼接，60字以内），情境题摘它迁移自的那条经历，和简历无关的题留空串；flags写本主题的危险信号；prio为must/opt/role，minutes合计等于计划时长减去开场和收尾；dims引用kit.dims的id；transfer指出哪一问是迁移情境题。kit给出：role（岗位）、summary（一句话画像）、decide（这场面试要回答的2到3个问题）、verify（先核实的事项及在哪一问核实）、notes、time_note、dims（3到5个能力维度，core/ref/gate，各写4/3/2/1分锚点，gate为表达与可信度）、rule（通过/不通过/待定的建议规则）、role_toggle（无则dim与label为空串）、next_round、opener_minutes、wrap_minutes、opener_listen、opener_flags；probes每项写listen。"
+const VERIFY_RULES = "独立审核完整面试内容与参考回答。检查问题层次是否匹配岗位，是否有研究意义、机制、替代路线、取舍与论据；检查人为二分、暗含结论、设套、不礼貌、空泛套话，以及用操作盘问取代主要判断。逐问检查ladder.answer、ask_answer、probe_answer、followups[].answer、probes[].answer是否直接回答对应问题，是否技术正确、逻辑成立、边界准确，是否编造候选人经历、数字、贡献或承诺。假设示例应明确标注。检查good/pass是否与口述示范分离，是否允许合理替代答案；HR仅作转述。检查技术追问是否归属原主题、文末probes是否仅独立合作安排/材料确认。只报实质问题；n填题号或字段路径。缺少外部来源时标明待核实，不能声称已完成外部事实确认。另查面试官手册字段：是否有琐碎的细节题（命令、参数、指标复述）可以换成原则、取舍或归因问题；对方可能不懂的术语是否加了括号解释；listen是否与示范回答一致且至少有一条及格线；各主题minutes之和是否与计划一致；dims引用是否存在；迁移情境题是否交代了必要背景；cite、ask_cite、probe_cite是否是简历原文的逐字片段，且确实是这一问所依据的内容。"
 async function analyzeOne(c){
   const resume = `候选人 ${c.label||c.id}｜岗位线索：${c.role_hint||'（未指定）'}\n简历正文：\n---\n${c.resume_text||''}\n---`
   const tri = await agent(`${ROLE}\n${resume}\n${PACING}\n通读材料，给出有依据的画像、岗位标尺、强项与待澄清事项，不估算包装比例、不预设嫌疑。开场邀请选择参与深入的问题展开。提炼贴合项目的主题，每域focus写重要问题、机制、路线选择和证据边界。主题建议${DEPTH.domains}个，不为数量重复。${ULTRA ? ULTRA_CHECKLIST : ''}\n${LANGNOTE}`,

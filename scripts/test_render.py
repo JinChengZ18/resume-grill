@@ -140,7 +140,10 @@ def kit_fixture():
                  ask_listen=[dict(t='transfer point',**{'pass':True})],probe_listen=[dict(t='probe point',**{'pass':False})])
         c['ladder'][0]['listen']=[dict(t='core point %d'%i,**{'pass':True}),dict(t='bonus point',**{'pass':False})]
         c['followups'][0]['listen']=[]
+        c['ladder'][0]['cite']='resume line %d'%i
+        c['ask_cite']='transfer source %d'%i
     A['probes'][0]['listen']='concrete date'
+    A['probes'][0]['cite']='award line'
     A['kit']=dict(role='Agent engineer',summary='one line',decide=['Does he own the design?'],
                   verify=[dict(text='metric definition',when='Q1')],notes=['be polite'],time_note='drop Q2 if short',
                   dims=[dict(id='D1',name='Design',kind='core',**{'from':['Q1','Q2']},a4='great',a3='good',a2='weak',a1='poor'),
@@ -169,6 +172,18 @@ class KitTests(unittest.TestCase):
                 self.assertIn('<details class="ans">',s[qi:ai])
                 self.assertEqual(s.count(a),1)
         self.assertNotIn('<details class="ans" open',s)
+
+    def test_resume_quote_sits_under_its_question(self):
+        p=kit_fixture();s=self.page(p)
+        for c in p['candidates']['A']['cards']:
+            for q,cite,a in [(c['ladder'][0]['q'],c['ladder'][0]['cite'],c['ladder'][0]['answer']),(c['ask'],c['ask_cite'],c['ask_answer'])]:
+                qi,ci,ai=s.index(q),s.index(cite),s.index(a)
+                self.assertLess(qi,ci);self.assertLess(ci,ai)
+                self.assertIn('class="cite"',s[qi:ci+len(cite)])
+        self.assertIn('award line',s)
+        self.assertNotIn('<a ',s)
+        d=tempfile.mkdtemp();render.render_all(p,d,'demo')
+        self.assertIn('resume line 0',read(os.path.join(d,'demo_guide.md')))
 
     def test_kit_fields_render(self):
         s=self.page(kit_fixture())

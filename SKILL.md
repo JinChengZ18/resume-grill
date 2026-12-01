@@ -39,7 +39,7 @@ description: Resume grill (简历拷打) — resume-based interview prep in four
 每位候选人一个自包含文件，按面试官的使用顺序组织，页面内没有跳转链接：
 
 - 面试前：一句话画像（标尺与画像折叠）、这场面试要回答的2到3个问题、先核实的事项及在哪一问核实、时间安排、简历里的优势、注意事项、评分维度；原始简历嵌入页面（图片或PDF，折叠）。
-- 面试中：开场、各主题、收尾。每道题下面紧跟“要听的点”（★为及格线，可勾选）和折叠的示范回答；情境题和追问标出选问条件并可勾选“已问”；主题末尾是危险信号和记录框。
+- 面试中：开场、各主题、收尾。每道题正下方是它依据的简历原文（逐字摘录，不用跳转），再紧跟“要听的点”（★为及格线，可勾选）和折叠的示范回答；情境题和追问标出选问条件并可勾选“已问”；主题末尾是危险信号和记录框。
 - 面试后：各维度按4/3/2/1锚点打分，页面按建议规则给出通过、待定或不通过，并能根据勾选和记录生成面评草稿。
 - 大段文字（示范回答、标尺、画像、简历原文）一律折叠；页头可以计时、“展开全部”和导出PDF，打印只输出已展开的内容。勾选、打分和记录保存在本机浏览器。
 
@@ -63,7 +63,7 @@ description: Resume grill (简历拷打) — resume-based interview prep in four
 
 可用Workflow时运行`scripts/analyze.js`。无该运行时则按同一契约组织当前agent分析或使用`scripts/analyze_portable.py`（`--context`传招聘方背景）；不要为了运行脚本擅自配置付费API。分域工作可由子agent执行，最终独立检查技术准确性、问题深度、术语解释与逐问回答对应。参考回答不是唯一标准答案。
 
-最终载荷为`{"meta":{...},"candidates":{"A":{...}}}`。每张卡片包含`ladder[{level,q,answer,listen}]`、`ask/ask_answer/ask_when/ask_listen`、`probe/probe_answer/probe_when/probe_listen`、`followups[{q,answer,when,listen}]`、`prio/minutes/dims/focus/flags/fallback/transfer`以及单列的`pass/tell`；候选人级`kit`写画像、要回答的问题、核实事项、维度与锚点、建议规则和下一轮安排；`probes[{tag,q,answer,listen}]`仅容纳独立合作或材料问题。字段定义见契约的「KIT扩展」；旧载荷缺少这些字段时渲染器自动降级。
+最终载荷为`{"meta":{...},"candidates":{"A":{...}}}`。每张卡片包含`ladder[{level,q,answer,listen,cite}]`、`ask/ask_answer/ask_when/ask_listen/ask_cite`、`probe/probe_answer/probe_when/probe_listen/probe_cite`、`followups[{q,answer,when,listen,cite}]`、`prio/minutes/dims/focus/flags/fallback/transfer`以及单列的`pass/tell`；候选人级`kit`写画像、要回答的问题、核实事项、维度与锚点、建议规则和下一轮安排；`probes[{tag,q,answer,listen,cite}]`仅容纳独立合作或材料问题。字段定义见契约的「KIT扩展」；旧载荷缺少这些字段时渲染器自动降级。
 
 扩展模式由当前agent按[扩展模式契约](reference/modes-spec.md)直接撰写`weakness`、`resume_opt`、`jd_match`，写入同一候选人对象；只做扩展模式时可以没有`cards`。
 
@@ -77,7 +77,7 @@ python SK/scripts/render.py <work>/payload.json <output_dir> <slug>
 
 ## 核验与返回
 
-- 内容检查：每问是否有清楚的讨论对象、是否有深度（不是能背下来的细节题）；对方可能不懂的术语是否加了括号解释；是否承接主题；是否一问对应一答；答案是否遗漏子问题或虚构经历；要听的点是否与示范回答一致。改题目措辞时同步检查示范回答和要听的点。
+- 内容检查：每问是否有清楚的讨论对象、是否有深度（不是能背下来的细节题）；对方可能不懂的术语是否加了括号解释；是否承接主题；是否一问对应一答；答案是否遗漏子问题或虚构经历；要听的点是否与示范回答一致；每问的简历原文是否逐字出自简历、确实是这一问依据的内容。改题目措辞时同步检查示范回答、要听的点和简历原文。
 - 技术与事实检查：不同版本和口径先列待确认；不要把未搜索到当作不存在。按实际工具可用性核实一手资料，并把来源与局限写进材料。领域背景按通用知识写时，在回复里说明没有对照招聘方的实际流程。
 - 结构检查：Markdown存档与HTML中的技术追问都位于所属主题内；独立事项不混入技术主题。
 - 页面检查：没有远程依赖，面试官手册里没有跳转链接；示范回答紧跟所属问题并默认折叠，全部折叠后仍能看见所有问题；勾选、打分、面评草稿与本地保存有效；打印时面试前占一页、每个主题另起一页。对变更运行`scripts/test_render.py`（如存在），并用实际材料检查页面。

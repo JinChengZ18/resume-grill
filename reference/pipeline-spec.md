@@ -46,13 +46,13 @@
 
 每个ladder项必须有answer；ask必须有ask_answer；probe必须有probe_answer。无必要顺势追问时probe和probe_answer均为空字符串。技术追问全部就近归属同卡followups；独立合作安排/材料确认才进入顶层probes，且每项必须有answer。good/pass为独立判分内容。
 
-Author同时给出面试官手册字段（见「KIT扩展」）：每问的listen（2到3条要听的点，及格线pass=true）、ask_when/probe_when、主题的prio/minutes/dims/focus/flags/fallback/transfer，以及候选人级kit（一句话画像、这场面试要回答的问题、先核实的事项、时间说明、能力维度与4/3/2/1锚点、建议规则、下一轮安排、开场要听的点与危险信号）。minutes之和等于计划时长减去开场与收尾。
+Author同时给出面试官手册字段（见「KIT扩展」）：每问的listen（2到3条要听的点，及格线pass=true）和cite（这一问依据的简历原文，逐字摘录）、ask_when/probe_when、主题的prio/minutes/dims/focus/flags/fallback/transfer，以及候选人级kit（一句话画像、这场面试要回答的问题、先核实的事项、时间说明、能力维度与4/3/2/1锚点、建议规则、下一轮安排、开场要听的点与危险信号）。minutes之和等于计划时长减去开场与收尾。
 
 ## 阶段4：Verify与Revise
 
 Verify接收原始材料及完整`{cards,probes}`，逐问审核层次、逻辑、礼貌、隐含假设、技术准确性、证据边界与示范覆盖。检查ladder.answer、ask_answer、probe_answer、followups[].answer和probes[].answer是否回答对应问题、是否编造经历；检查判分是否与示范分离、替代路线是否被公平对待、HR是否仍只是转述。检查技术追问归属，纠正文末技术题堆。只报告实质问题，不为审查而造错；无法从现有来源核实的外部事实保留待核实，不伪称已完成外部核查。
 
-Verify同时检查面试官手册字段：琐碎细节题能否换成原则、取舍或归因问题；对方可能不懂的术语是否加了括号解释；listen是否与示范回答一致且至少有一条及格线；minutes之和与计划是否一致；dims引用是否存在；迁移情境题是否交代了必要背景。
+Verify同时检查面试官手册字段：琐碎细节题能否换成原则、取舍或归因问题；对方可能不懂的术语是否加了括号解释；listen是否与示范回答一致且至少有一条及格线；minutes之和与计划是否一致；dims引用是否存在；迁移情境题是否交代了必要背景；cite是否是简历原文的逐字片段，且确实是这一问依据的内容。
 
 corrections中n可为Q编号或字段路径；severity保持error、imprecise、overclaim、missing四类。若有修正，Revise返回完整AUTHOR结构，而非只返回cards。允许修订有问题的题目、所有对应示范与判分；不能固定错误题目而只改good/pass。主题与编号保持一致，必要时将技术尾部题迁回followups；无关内容保持原意。核查失败时不得声称核查通过，载荷_factcheck为null。
 
@@ -509,10 +509,11 @@ corrections中n可为Q编号或字段路径；severity保持error、imprecise、
 LISTEN = [{t:string, pass:boolean}]            # 要听的点；pass=true为及格线
 CARD += {prio:"must"|"opt"|"role", minutes:integer, dims:[string], focus:string,
          flags:[string], fallback:string, transfer:"ask"|"L1"|"L2"|"none",
-         ask_when:string, probe_when:string, ask_listen:LISTEN, probe_listen:LISTEN}
-CARD.ladder[] += {listen:LISTEN}
-CARD.followups[] += {listen:LISTEN}
-AUTHOR/SINGLE.probes[] += {listen:string}
+         ask_when:string, probe_when:string, ask_listen:LISTEN, probe_listen:LISTEN,
+         ask_cite:string, probe_cite:string}
+CARD.ladder[] += {listen:LISTEN, cite:string}
+CARD.followups[] += {listen:LISTEN, cite:string}
+AUTHOR/SINGLE.probes[] += {listen:string, cite:string}
 AUTHOR/SINGLE += {kit:{
   role:string, summary:string, decide:[string], verify:[{text:string, when:string}],
   notes:[string], time_note:string,
@@ -522,7 +523,7 @@ AUTHOR/SINGLE += {kit:{
   opener_listen:LISTEN, opener_flags:[string]}}
 ```
 
-`dims[].from`写证据来源题号，迁移类维度写“Q1–Q6情境题”这类包含“情境”的说明；`role_toggle`用于“岗位需要时某维度改为核心”，不需要时两项都写空串。
+`dims[].from`写证据来源题号，迁移类维度写“Q1–Q6情境题”这类包含“情境”的说明；`role_toggle`用于“岗位需要时某维度改为核心”，不需要时两项都写空串。`cite`、`ask_cite`、`probe_cite`从简历原文逐字摘出这一问依据的那句话或短语（不改写、不拼接，60字以内），渲染在题目正下方；情境题摘它迁移自的那条经历，和简历无关的题留空串。
 
 ## 组装与无运行时依赖的接入
 

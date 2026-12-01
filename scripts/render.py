@@ -55,7 +55,7 @@ BRAND = "resume-grill"   # delivered pages carry the project name, not an author
 LABELS = {
     "zh": {
         "colon": "：", "sep": "｜", "list_sep": "；",
-        "sample_answer": "示范回答", "followups_h": "本主题延伸讨论", "when": "选问时机",
+        "sample_answer": "示范回答", "cite_h": "对应简历", "followups_h": "本主题延伸讨论", "when": "选问时机",
         "guide_title": "对抗性技术面试指南",
         "date": "日期", "prep_by": "整理", "interviewer": "面试官",
         "guide_lead": "每题：建议提问 → 期望的优质回答（分点）；追问留在本主题，判分提示单列。题号与评分卡 ★ 一一对应。",
@@ -125,7 +125,7 @@ LABELS = {
     },
     "en": {
         "colon": ": ", "sep": " · ", "list_sep": "; ",
-        "sample_answer": "Sample response", "followups_h": "Follow-ups in this theme", "when": "When to ask",
+        "sample_answer": "Sample response", "cite_h": "From the resume", "followups_h": "Follow-ups in this theme", "when": "When to ask",
         "guide_title": "Adversarial Technical Interview Guide",
         "date": "Date", "prep_by": "Prepared by", "interviewer": "Interviewer",
         "guide_lead": "Each question: suggested prompt → strong answer (bulleted) → pass bar → common tell → follow-up. Question numbers map one-to-one to the scorecard ★s.",
@@ -288,11 +288,13 @@ def md_guide(payload, L):
                 out.append(f"**{L['ladder_h']}**\n")
                 for step in c["ladder"]:
                     out.append(f"- *{step.get('level','')}*{co}{step.get('q','')}")
+                    if step.get("cite"): out.append(f"\n> {L['cite_h']}{co}{step['cite']}\n")
                     if step.get("answer"):
                         out.append(f"\n**{L['sample_answer']}**{co}{step['answer']}\n")
                 out.append(f"- *{L['l3_label']}*{co}{c.get('ask','')}\n")
             else:
                 out.append(f"**{L['ask_label']}**{co}{c.get('ask','')}\n")
+            if c.get("ask_cite"): out.append(f"> {L['cite_h']}{co}{c['ask_cite']}\n")
             if c.get("ask_answer"):
                 out.append(f"**{L['sample_answer']}**{co}{c['ask_answer']}\n")
             else:
@@ -300,6 +302,7 @@ def md_guide(payload, L):
                 for g in c.get("good", []): out.append(f"- {g}")
             if c.get("probe"):
                 out.append(f"**{L['probe_h']}**{co}{c['probe']}\n")
+                if c.get("probe_cite"): out.append(f"> {L['cite_h']}{co}{c['probe_cite']}\n")
                 if c.get("probe_answer"):
                     out.append(f"**{L['sample_answer']}**{co}{c['probe_answer']}\n")
             if c.get("followups"):
@@ -307,6 +310,7 @@ def md_guide(payload, L):
                 for f in c["followups"]:
                     if f.get("when"): out.append(f"*{L['when']}*{co}{f['when']}\n")
                     out.append(f"**{L['ask_label']}**{co}{f.get('q','')}\n")
+                    if f.get("cite"): out.append(f"> {L['cite_h']}{co}{f['cite']}\n")
                     out.append(f"**{L['sample_answer']}**{co}{f.get('answer','')}\n")
             out.append(f"\n**{L['pass_h']}**\n")
             for p in c.get("pass", []): out.append(f"- {p}")
@@ -315,6 +319,7 @@ def md_guide(payload, L):
             out.append(f"## {L['probes_h']}\n")
             for p in d["probes"]:
                 out.append(f"- **{p.get('tag','')}**{co}{p.get('q','')}")
+                if p.get("cite"): out.append(f"\n> {L['cite_h']}{co}{p['cite']}\n")
                 if p.get("answer"): out.append(f"\n**{L['sample_answer']}**{co}{p['answer']}\n")
             out.append("")
     return "\n".join(out) + "\n"

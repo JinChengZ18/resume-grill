@@ -30,7 +30,7 @@ T = {
         "strengths_h": "简历里的优势", "notes_h": "注意事项", "dims_line": "评分维度", "dims_tail": "。评分标准和结论规则在“面试后”部分。",
         "ruler_h": "标尺（点开查看）", "profile_h": "画像与可信度（点开查看）", "resume_h": "原始简历（点开查看）",
         "resume_big": "简历文件较大，未嵌入页面：", "opener": "开场", "opener_h": "开场", "wrap": "收尾", "wrap_h": "材料确认、合作与提问",
-        "focus": "考察", "anchor_h": "简历原文", "listen_h": "要听的点（<span class=\"star\">★</span>为及格线）",
+        "focus": "考察", "anchor_h": "简历原文", "cite_h": "对应简历", "listen_h": "要听的点（<span class=\"star\">★</span>为及格线）",
         "answer_h": "示范回答（点开查看）", "good_h": "期望的优质回答（点开查看）", "flags_h": "危险信号", "expect": "期望", "asked": "已问",
         "ask": "情境题", "probe": "追问", "followup": "延伸追问",
         "when_ask": "前两问答得扎实再问", "when_probe": "上一问答得好再追问",
@@ -75,7 +75,7 @@ T = {
         "strengths_h": "Strengths on the resume", "notes_h": "Notes", "dims_line": "Dimensions", "dims_tail": ". Anchors and the decision rule are under After.",
         "ruler_h": "Yardstick (expand)", "profile_h": "Profile and credibility (expand)", "resume_h": "Original resume (expand)",
         "resume_big": "Resume file too large to embed: ", "opener": "Opener", "opener_h": "Opener", "wrap": "Wrap-up", "wrap_h": "Materials, collaboration and questions",
-        "focus": "Assesses", "anchor_h": "Resume text", "listen_h": "Listen for (<span class=\"star\">★</span> = pass line)",
+        "focus": "Assesses", "anchor_h": "Resume text", "cite_h": "From the resume", "listen_h": "Listen for (<span class=\"star\">★</span> = pass line)",
         "answer_h": "Model answer (expand)", "good_h": "What a strong answer covers (expand)", "flags_h": "Danger signals", "expect": "Expect", "asked": "Asked",
         "ask": "Situational", "probe": "Probe", "followup": "Extra probe",
         "when_ask": "Ask when the first two answers are solid", "when_probe": "Ask when the previous answer is strong",
@@ -150,6 +150,8 @@ details.resume object{height:80vh}
 .cond{font-size:12px;color:var(--probe);font-weight:600}
 .askd{margin-left:auto;font-size:12.5px;color:var(--soft);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
 .mainq{font-size:15.5px;font-weight:600;margin:6px 0 6px;line-height:1.6}
+.cite{font-size:12.5px;color:var(--soft);margin:-2px 0 8px;padding:2px 8px;border-left:3px solid var(--quote-line);background:var(--quote-bg);border-radius:0 6px 6px 0}
+.cite b{font-weight:600;margin-right:2px}
 .lbl{font-size:12px;font-weight:700;color:var(--soft);margin:6px 0 2px}
 ul.chk{list-style:none;margin:0;padding:0}
 ul.chk li{margin:2px 0}
@@ -353,17 +355,20 @@ def normalize(cand, meta, W):
         subs = []
         for j, s in enumerate(c.get("ladder") or []):
             subs.append({"kind": "L%d" % (j + 1), "label": s.get("level") or "L%d" % (j + 1), "q": s.get("q", ""),
-                         "a": s.get("answer", ""), "listen": _listen(s.get("listen")), "when": ""})
+                         "a": s.get("answer", ""), "listen": _listen(s.get("listen")), "when": "", "cite": s.get("cite", "")})
         if c.get("ask"):
             subs.append({"kind": "ask", "label": W["ask"], "q": c["ask"], "a": c.get("ask_answer", ""),
-                         "listen": _listen(c.get("ask_listen")), "when": c.get("ask_when") or W["when_ask"]})
+                         "listen": _listen(c.get("ask_listen")), "when": c.get("ask_when") or W["when_ask"],
+                         "cite": c.get("ask_cite", "")})
         if c.get("probe"):
             subs.append({"kind": "probe", "label": W["probe"], "q": c["probe"], "a": c.get("probe_answer", ""),
-                         "listen": _listen(c.get("probe_listen")), "when": c.get("probe_when") or W["when_probe"]})
+                         "listen": _listen(c.get("probe_listen")), "when": c.get("probe_when") or W["when_probe"],
+                         "cite": c.get("probe_cite", "")})
         for f in c.get("followups") or []:
             if f.get("q"):
                 subs.append({"kind": "followup", "label": W["followup"], "q": f["q"], "a": f.get("answer", ""),
-                             "listen": _listen(f.get("listen")), "when": f.get("when") or W["when_probe"]})
+                             "listen": _listen(f.get("listen")), "when": f.get("when") or W["when_probe"],
+                             "cite": f.get("cite", "")})
         if subs and not any(s["listen"] for s in subs):  # older payloads: the pass line becomes listen points
             subs[0]["listen"] = [{"t": x, "pass": True} for x in c.get("pass") or []]
         legacy_good = list(c.get("good") or []) if not any(s["a"] for s in subs) else []
@@ -427,6 +432,11 @@ def _checks(prefix, items, flag=False):
             star = '<span class="star">★</span> ' if it["pass"] else ""
         out.append('<li><label><input type="checkbox" data-k="%s"><span>%s%s</span></label></li>' % (key, star, esc(text)))
     return '<ul class="chk%s">%s</ul>' % (" flag" if flag else "", "".join(out))
+
+
+def _cite(text, W):
+    """The resume words a question rests on, shown right under it so nobody has to jump to the resume."""
+    return '<p class="cite"><b>%s%s</b>%s</p>' % (esc(W["cite_h"]), W["colon"], esc(text)) if text else ""
 
 
 def _fold(cls, summary, inner):
@@ -544,7 +554,8 @@ def kit_page(payload, cid, cand, lang, slug, outdir=None):
                     esc(s["when"]), t["n"], i, esc(W["asked"]))
             listen = ('<div class="lbl">%s</div>%s' % (W["listen_h"], _checks("%s:S%d" % (t["n"], i), s["listen"]))) if s["listen"] else ""
             ans = _fold("ans", esc(W["answer_h"]), fmt(s["a"])) if s["a"] else ""
-            sub_html.append('<div class="sq"><div class="sqh">%s</div><p class="mainq">%s</p>%s%s</div>' % (head, esc(s["q"]), listen, ans))
+            sub_html.append('<div class="sq"><div class="sqh">%s</div><p class="mainq">%s</p>%s%s%s</div>'
+                            % (head, esc(s["q"]), _cite(s.get("cite"), W), listen, ans))
             short_label = s["label"].split(" ")[0] if re.match(r"^L\d", s["label"]) else s["label"]
             sub_data.append({"label": short_label, "optional": optional, "listen": s["listen"]})
         focus = '<p class="focus">%s%s%s</p>' % (esc(W["focus"]), W["colon"], esc(t["focus"])) if t["focus"] else ""
@@ -568,7 +579,8 @@ def kit_page(payload, cid, cand, lang, slug, outdir=None):
             lis = '<p class="small"><b>%s%s</b>%s</p>' % (esc(W["wrap_listen"]), W["colon"], esc(it["listen"])) if it.get("listen") else ""
             ans = _fold("ans", esc(W["answer_h"]), fmt(it["answer"])) if it.get("answer") else ""
             items.append('<div class="sq"><div class="sqh"><span class="lv ask">%s</span><label class="askd"><input type="checkbox" data-k="W:S%d:A">%s</label></div>'
-                         '<p class="mainq">%s</p>%s%s</div>' % (esc(it.get("tag", "")), i, esc(W["asked"]), esc(it["q"]), lis, ans))
+                         '<p class="mainq">%s</p>%s%s%s</div>' % (esc(it.get("tag", "")), i, esc(W["asked"]), esc(it["q"]),
+                                                                   _cite(it.get("cite"), W), lis, ans))
         wmin = '<span class="tag">%d%s</span>' % (N["wrap"]["min"], esc(W["min"])) if N["wrap"]["min"] is not None else ""
         d.append('<div class="qb" data-seg="W"><h3><span class="qn">%s</span>%s%s</h3>%s<textarea class="note" data-k="note:W" placeholder="%s"></textarea></div>'
                  % (esc(W["wrap"]), esc(W["wrap_h"]), wmin, "".join(items), esc(W["note_short"])))

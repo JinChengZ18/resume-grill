@@ -341,6 +341,7 @@ KIT_CARD = {
     'flags': {'type': 'array', 'items': {'type': 'string'}}, 'fallback': {'type': 'string'},
     'transfer': {'type': 'string', 'enum': ['ask', 'L1', 'L2', 'none']},
     'ask_when': {'type': 'string'}, 'probe_when': {'type': 'string'}, 'ask_listen': LISTEN, 'probe_listen': LISTEN,
+    'ask_cite': {'type': 'string'}, 'probe_cite': {'type': 'string'},
 }
 KIT = {'type': 'object', 'additionalProperties': False,
        'required': ['role', 'summary', 'decide', 'verify', 'notes', 'time_note', 'dims', 'rule', 'role_toggle',
@@ -374,8 +375,8 @@ def _with_kit(card):
     for k in ('ladder', 'followups'):
         it = card['properties'][k]['items']
         it['properties']['listen'] = LISTEN
-        if 'listen' not in it['required']:
-            it['required'].append('listen')
+        it['properties']['cite'] = {'type': 'string'}
+        it['required'] += [f for f in ('listen', 'cite') if f not in it['required']]
 
 
 def _with_kit_output(schema):
@@ -385,8 +386,8 @@ def _with_kit_output(schema):
         schema['required'].append('kit')
     it = schema['properties']['probes']['items']
     it['properties']['listen'] = {'type': 'string'}
-    if 'listen' not in it['required']:
-        it['required'].append('listen')
+    it['properties']['cite'] = {'type': 'string'}
+    it['required'] += [f for f in ('listen', 'cite') if f not in it['required']]
 
 
 _with_kit(CARD)
@@ -455,6 +456,7 @@ KIT_RULES = (
     "把候选人的做法放到招聘方的真实难题中推演，题目先交代必要背景，考迁移推理，不考对方领域知识。"
     "每道题里对方可能不懂的术语（AI术语对领域工程师、领域术语对AI候选人）第一次出现时用全角括号简短解释，含义模糊的说法也加括号说明。"
     "ladder每项、ask、probe、followups各给listen（2到3条要听的点，pass=true为及格线，与示范回答一致但更短），ask_when/probe_when写选问条件；"
+    "ladder每项、followups每项和probes每项写cite，ask写ask_cite，probe写probe_cite：从简历原文逐字摘出这一问所依据的那句话或短语（不改写、不拼接，60字以内），情境题摘它迁移自的那条经历，和简历无关的题留空串；"
     "flags写本主题的危险信号；prio为must/opt/role，minutes合计等于计划时长减去开场和收尾；dims引用kit.dims的id；transfer指出哪一问是迁移情境题。"
     "kit给出：role、summary（一句话画像）、decide（这场面试要回答的2到3个问题）、verify（先核实的事项及在哪一问核实）、notes、time_note、"
     "dims（3到5个能力维度，core/ref/gate，各写4/3/2/1分锚点，gate为表达与可信度）、rule（通过/不通过/待定的建议规则）、"
@@ -469,7 +471,8 @@ VERIFY_RULES = (
     "检查技术追问是否归属原主题、文末probes是否仅独立合作安排/材料确认。"
     "只报实质问题；n填题号或字段路径。缺少外部来源时标明待核实，不能声称已完成外部事实确认。"
     "另查面试官手册字段：琐碎的细节题是否可以换成原则、取舍或归因问题；对方可能不懂的术语是否加了括号解释；"
-    "listen是否与示范回答一致且至少有一条及格线；各主题minutes之和是否与计划一致；dims引用是否存在；迁移情境题是否交代了必要背景。"
+    "listen是否与示范回答一致且至少有一条及格线；各主题minutes之和是否与计划一致；dims引用是否存在；迁移情境题是否交代了必要背景；"
+    "cite、ask_cite、probe_cite是否是简历原文的逐字片段，且确实是这一问所依据的内容。"
 )
 CONTEXT = ""   # 招聘方背景（meta.context），main()设置
 
