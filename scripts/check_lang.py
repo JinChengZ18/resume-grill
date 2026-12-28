@@ -4,13 +4,12 @@
 check_lang.py — catch source-language leakage in the generated payload.
 
 The résumé and the deliverable often differ in language (e.g. a Chinese résumé asked to
-produce English materials). The model must TRANSLATE any phrase it cites from the résumé,
-never reproduce the original characters — otherwise an English-reading interviewer hits
-unreadable CJK inside the answer keys.
+produce English materials). Translate resume wording in ordinary prose, including answer keys; only the dedicated
+citation fields cite, ask_cite and probe_cite preserve the original text.
 
 This scans every model-generated string in payload.json and reports CJK characters when
 the output language is not a CJK language. File names / link hrefs are exempt (the résumé
-PDF legitimately keeps its original name).
+PDF legitimately keeps its original name). Dedicated citation strings are also exempt.
 
 Usage:
   python check_lang.py <payload.json>          # exit 1 if leakage found
@@ -29,12 +28,13 @@ CJK_LANGS = {"zh", "zh-cn", "zh-tw", "zh-hans", "zh-hant", "ja", "ko", "yue"}
 
 # keys whose values legitimately keep the source script (file names, link targets)
 EXEMPT_KEYS = {"resume", "href", "lang"}
+CITE_KEYS = {"cite", "ask_cite", "probe_cite"}
 
 
 def walk(node, path, hits):
     if isinstance(node, dict):
         for k, v in node.items():
-            if k in EXEMPT_KEYS:
+            if k in EXEMPT_KEYS or (k in CITE_KEYS and isinstance(v, str)):
                 continue
             walk(v, f"{path}.{k}" if path else k, hits)
     elif isinstance(node, list):

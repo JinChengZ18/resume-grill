@@ -52,23 +52,36 @@ def detect_lang(text):
 
 
 def directive(lang):
-    """输出语言指令，追加到 system 提示末尾，令产物语言与输入一致。
-
-    简历语言可能与输出语言不同：引用简历措辞时必须译成输出语言，绝不照抄原文字符。
-    """
+    """输出语言指令；仅三个逐字原文引用字段保留简历语言。"""
     if lang == "zh":
-        return ("全部用简体中文输出；散文遵循中英文之间不加多余空格、中文用全角标点；"
-                "不要出现这些词：" + BANNED + "。简历若为外文，引用其措辞时先译成中文再引用"
+        return ("除 cite、ask_cite、probe_cite 三种逐字原文引用字段外，全部用简体中文输出；"
+                "散文遵循中英文之间不加多余空格、中文用全角标点；不要出现这些词：" + BANNED +
+                "。这三个字段必须保留简历原文，不翻译、不改写。其余字段引用外文简历措辞时先译成中文"
                 "（通用技术名词可保留英文原词）。")
     if lang == "en":
-        return ("Write ALL output — every field, question, level label, and answer key — in natural, direct "
-                "English technical prose. The résumé itself may be written in another language: when you cite "
-                "its wording to ground a strength or a red flag, TRANSLATE the cited phrase into English. Never "
-                "reproduce the original characters. Your output must contain NO CJK characters at all — not in "
-                'quotes, not in parentheses, not as examples. Write e.g. "participated in", never the original word.')
-    return ('Write ALL output — every field, question, level label, and answer key — in the language with ISO '
-            'code "%s". The résumé may be written in a different language: translate any phrase you cite from it '
-            "into that language, and never reproduce the résumé's original script. Keep it natural and idiomatic." % lang)
+        return ("Write all fields, questions, level labels and answer keys in natural, direct English technical prose, "
+                "except cite, ask_cite and probe_cite: preserve verbatim resume text in those fields, without translation "
+                "or rewriting. In all other fields, translate resume wording into English and do not include CJK characters, "
+                "even in quotes, parentheses or examples.")
+    return ('Write all fields in the language with ISO code "%s", except cite, ask_cite and probe_cite: '
+            "preserve verbatim resume text in those fields, without translation or rewriting. In all other fields "
+            "translate resume wording into the target language. Keep it natural and idiomatic." % lang)
+
+
+def validate_cites(cards, probes, resume_text):
+    """Omit any nonempty citation that is not an exact substring of the source."""
+    def check(item, key):
+        value = item.get(key)
+        if isinstance(value, str) and value and value not in resume_text:
+            item[key] = ""
+
+    for card in cards:
+        check(card, "ask_cite")
+        check(card, "probe_cite")
+        for question in (card.get("ladder") or []) + (card.get("followups") or []):
+            check(question, "cite")
+    for question in probes:
+        check(question, "cite")
 
 
 def role_for(lang):
@@ -565,6 +578,7 @@ def analyze_one(c, ncore, single, lang, plan):
                     kit = rev.get("kit") or kit
         except Exception as e:
             sys.stderr.write("verify skipped: %s\n" % e)
+    validate_cites(cards, probes, c.get("resume_text") or "")
     return {"id": c.get("id"), "cand": {
         "name": c.get("label") or c.get("id"), "resume": c.get("resume") or None,
         "profile": tri.get("profile"), "ruler": tri.get("ruler"),
